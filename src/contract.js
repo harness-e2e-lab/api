@@ -18,6 +18,7 @@ export const models = {
   SlugPreview: { slug: field(string, (preview) => preview.slug) },
   Item: itemFields,
   ItemList: {
+    total: field({ type: "integer" }, (list) => list.items.length),
     items: field({ type: "array", items: { $ref: "#/components/schemas/Item" } }, (list) =>
       list.items.map((item) => present("Item", item)),
     ),

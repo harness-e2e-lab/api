@@ -99,3 +99,31 @@ test("stores titles unchanged, lists in order and restarts ids after reset", asy
   const again = await (await post(JSON.stringify({ title: "Second" }))).json();
   assert.equal(again.id, 1);
 });
+
+const total = async () => (await (await fetch(`${base}/items`)).json()).total;
+
+test("GET /items returns total 0 when nothing is saved", async () => {
+  await reset();
+  assert.equal(await total(), 0);
+});
+
+test("GET /items total counts saved items", async () => {
+  await reset();
+  await post(JSON.stringify({ title: "One" }));
+  assert.equal(await total(), 1);
+  await post(JSON.stringify({ title: "Two" }));
+  assert.equal(await total(), 2);
+});
+
+test("GET /items total is 0 again after reset", async () => {
+  await post(JSON.stringify({ title: "One" }));
+  await reset();
+  assert.equal(await total(), 0);
+});
+
+test("POST /items with a bad title leaves GET /items total unchanged", async () => {
+  await reset();
+  await post(JSON.stringify({ title: "One" }));
+  assert.equal((await post("{}")).status, 400);
+  assert.equal(await total(), 1);
+});
