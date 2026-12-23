@@ -1,0 +1,42 @@
+name: api
+version: "1"
+image: harness/sandbox-node
+workdir: /workspace
+sidecars: []
+setup:
+  - npm ci
+verify:
+  - npm test
+requiredChecks:
+  - kind: github_actions
+    workflowPath: .github/workflows/test.yml
+    jobName: test
+limits:
+  memoryMiB: 2048
+  cpus: 2
+  pids: 512
+  workspaceGiB: 5
+  logMiB: 50
+egress:
+  allow:
+    - registry.npmjs.org # guess: ci_workflow harness-e2e-lab/api:.github/workflows/test.yml
+acceptance:
+  build: []
+  start: npm start # guess: instructions_file harness-e2e-lab/api:README.md
+  port: 3000
+  healthPath: /health
+  seed: []
+  reset:
+    - npm run reset:acceptance # guess: instructions_file harness-e2e-lab/api:README.md
+  sidecars: []
+  limits:
+    memoryMiB: 1024
+    cpus: 1
+    pids: 256
+    workspaceGiB: 2
+    logMiB: 50
+contracts:
+  # guess: api_spec harness-e2e-lab/api:openapi.yaml
+  - path: openapi.yaml
+    generate:
+      - npm run openapi:dump
