@@ -11,10 +11,14 @@ const itemFields = {
   id: field({ type: "integer" }, (item) => item.id),
   title: field(string, (item) => item.title),
   slug: field(string, (item) => item.slug),
+  savedAt: field(string, (item) => item.savedAt),
 };
 
 export const models = {
-  Health: { ok: field({ type: "boolean" }, (health) => health.ok) },
+  Health: {
+    version: field(string, (health) => health.version),
+    ok: field({ type: "boolean" }, (health) => health.ok),
+  },
   SlugPreview: { slug: field(string, (preview) => preview.slug) },
   Item: itemFields,
   ItemList: {

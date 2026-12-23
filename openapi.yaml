@@ -93,8 +93,11 @@ components:
     Health:
       type: "object"
       required:
+        - "version"
         - "ok"
       properties:
+        version:
+          type: "string"
         ok:
           type: "boolean"
     SlugPreview:
@@ -110,12 +113,15 @@ components:
         - "id"
         - "title"
         - "slug"
+        - "savedAt"
       properties:
         id:
           type: "integer"
         title:
           type: "string"
         slug:
+          type: "string"
+        savedAt:
           type: "string"
     ItemList:
       type: "object"

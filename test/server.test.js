@@ -28,8 +28,9 @@ test("adds items, lists them and clears them on reset", async () => {
     body: JSON.stringify({ title: "First Item" }),
   });
   assert.equal(created.status, 201);
-  assert.deepEqual((await (await fetch(`${base}/items`)).json()).items, [
-    { id: 1, title: "First Item", slug: "first-item" },
+  const listed = (await (await fetch(`${base}/items`)).json()).items;
+  assert.deepEqual(listed, [
+    { id: 1, title: "First Item", slug: "first-item", savedAt: listed[0].savedAt },
   ]);
   await fetch(`${base}/__reset`, { method: "POST" });
   assert.deepEqual((await (await fetch(`${base}/items`)).json()).items, []);
@@ -65,7 +66,9 @@ test("gets an item by slug and 404s otherwise", async () => {
   await post(JSON.stringify({ title: "Launch Plan" }));
   const res = await fetch(`${base}/items/launch-plan-2`);
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { id: 2, title: "Launch Plan", slug: "launch-plan-2" });
+  const { savedAt, ...fetched } = await res.json();
+  assert.ok(savedAt);
+  assert.deepEqual(fetched, { id: 2, title: "Launch Plan", slug: "launch-plan-2" });
   for (const path of ["/items/nope", "/items/", "/items/a/b", "/items/%E0%A4%A"]) {
     const miss = await fetch(`${base}${path}`);
     assert.equal(miss.status, 404, path);
@@ -91,7 +94,7 @@ test("stores titles unchanged, lists in order and restarts ids after reset", asy
   await post(JSON.stringify({ title: "  Hello,  World! " }));
   await post(JSON.stringify({ title: "Second" }));
   const { items } = await (await fetch(`${base}/items`)).json();
-  assert.deepEqual(items, [
+  assert.deepEqual(items.map(({ savedAt, ...item }) => item), [
     { id: 1, title: "  Hello,  World! ", slug: "hello-world" },
     { id: 2, title: "Second", slug: "second" },
   ]);
@@ -126,4 +129,19 @@ test("POST /items with a bad title leaves GET /items total unchanged", async () 
   await post(JSON.stringify({ title: "One" }));
   assert.equal((await post("{}")).status, 400);
   assert.equal(await total(), 1);
+});
+
+test("POST /items, GET /items and GET /items/{slug} return an ISO 8601 savedAt", async () => {
+  await fetch(`${base}/__reset`, { method: "POST" });
+  const created = await (
+    await fetch(`${base}/items`, { method: "POST", body: JSON.stringify({ title: "Stamped" }) })
+  ).json();
+  const listed = (await (await fetch(`${base}/items`)).json()).items[0];
+  const fetched = await (await fetch(`${base}/items/stamped`)).json();
+  for (const item of [created, listed, fetched]) {
+    assert.equal(new Date(item.savedAt).toISOString(), item.savedAt);
+  }
+  assert.equal(listed.savedAt, created.savedAt);
+  assert.equal(fetched.savedAt, created.savedAt);
+  await fetch(`${base}/__reset`, { method: "POST" });
 });

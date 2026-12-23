@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { present } from "./contract.js";
 import { slugify } from "./slugify.js";
+
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 /**
  * The API: a slug preview and a small in-memory list of items.
@@ -16,7 +19,7 @@ export function createApi() {
       res.end(JSON.stringify(body));
     };
 
-    if (req.method === "GET" && url.pathname === "/health") return send(200, present("Health", { ok: true }));
+    if (req.method === "GET" && url.pathname === "/health") return send(200, present("Health", { ok: true, version }));
     if (req.method === "GET" && url.pathname === "/slug") {
       return send(200, present("SlugPreview", { slug: slugify(url.searchParams.get("text") ?? "") }));
     }
@@ -38,7 +41,7 @@ export function createApi() {
       const taken = new Set(items.map((item) => item.slug));
       let slug = baseSlug;
       for (let n = 2; taken.has(slug); n++) slug = `${baseSlug}-${n}`;
-      const item = { id: items.length + 1, title, slug };
+      const item = { id: items.length + 1, title, slug, savedAt: new Date().toISOString() };
       items = [...items, item];
       return send(201, present("Item", item));
     }

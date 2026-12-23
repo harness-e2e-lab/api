@@ -10,5 +10,5 @@ test("openapi.yaml is current; run npm run openapi:dump after a contract change"
 
 test("documents the fields of an item", () => {
   const { Item } = openapiDocument().components.schemas;
-  assert.deepEqual(Object.keys(Item.properties), ["id", "title", "slug"]);
+  assert.deepEqual(Object.keys(Item.properties), ["id", "title", "slug", "savedAt"]);
 });
